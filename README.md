@@ -155,13 +155,13 @@ RISK_MAXIMUM_DAILY_TURNOVER=5000
 RISK_MAXIMUM_DRAWDOWN=0.25
 RISK_ALLOWED_UNIVERSE=AAPL,MSFT,NVDA
 RISK_ALLOWED_MARKET_MODES=end_of_day,simulated
-RISK_SECTOR_MAP={"AAPL":"technology","MSFT":"technology","NVDA":"technology"}
+RISK_SECTOR_MAP={"AMZN":"consumer_discretionary","BRK.B":"financials","COIN":"financials","FUTU":"financials","GOOGL":"communication_services","INSW":"energy","META":"communication_services","NVDA":"technology","RDDT":"communication_services","RBLX":"communication_services","TLT":"fixed_income"}
 RISK_HUMAN_APPROVAL_ENABLED=false
 RISK_HUMAN_APPROVAL_NOTIONAL=2000
 AUTOMATED_REPLAY=false
 ```
 
-An empty allowed universe permits any syntactically valid ticker. Sector classification never trusts the model: configured mappings are authoritative and unmapped symbols share the conservative `unclassified` bucket. Quantity-dependent order-notional, turnover, cash-reserve, position, symbol, and sector limits deterministically reduce oversized proposals; non-quantity failures such as stale data, a disallowed symbol, overselling, or the drawdown kill switch still reject the proposal. Human approval is off by default and is bypassed only when `AUTOMATED_REPLAY=true`; that replay setting does not bypass any deterministic risk rule.
+An empty allowed universe permits any syntactically valid ticker. The built-in strategies' symbols have deterministic default sector classifications; setting `RISK_SECTOR_MAP` replaces that map for a deployment. Sector classification never trusts the model, and unmapped symbols share the conservative `unclassified` bucket. Quantity-dependent order-notional, turnover, cash-reserve, position, symbol, and sector limits deterministically reduce oversized proposals; non-quantity failures such as stale data, a disallowed symbol, overselling, or the drawdown kill switch still reject the proposal. Human approval is off by default and is bypassed only when `AUTOMATED_REPLAY=true`; that replay setting does not bypass any deterministic risk rule.
 
 Research source policy is optional and deterministic:
 

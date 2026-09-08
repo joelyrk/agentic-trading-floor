@@ -9,6 +9,23 @@ from pydantic import BaseModel, Field, field_validator
 from backend.market.models import DataMode, normalize_symbol
 
 
+# Deterministic classifications for the symbols used by the four built-in
+# strategies. Deployments may replace this map with RISK_SECTOR_MAP.
+DEFAULT_SECTOR_BY_SYMBOL = {
+    "AMZN": "consumer_discretionary",
+    "BRK.B": "financials",
+    "COIN": "financials",
+    "FUTU": "financials",
+    "GOOGL": "communication_services",
+    "INSW": "energy",
+    "META": "communication_services",
+    "NVDA": "technology",
+    "RDDT": "communication_services",
+    "RBLX": "communication_services",
+    "TLT": "fixed_income",
+}
+
+
 class RiskPolicy(BaseModel):
     max_position_percentage: Decimal = Field(default=Decimal("0.30"), gt=0, le=1)
     max_symbol_concentration: Decimal = Field(default=Decimal("0.30"), gt=0, le=1)
@@ -39,7 +56,12 @@ class RiskPolicy(BaseModel):
     @classmethod
     def from_env(cls) -> "RiskPolicy":
         universe = [s for s in os.getenv("RISK_ALLOWED_UNIVERSE", "").split(",") if s.strip()]
-        sector_map = json.loads(os.getenv("RISK_SECTOR_MAP", "{}"))
+        configured_sector_map = os.getenv("RISK_SECTOR_MAP")
+        sector_map = (
+            json.loads(configured_sector_map)
+            if configured_sector_map is not None
+            else DEFAULT_SECTOR_BY_SYMBOL
+        )
         modes = [
             DataMode(item.strip())
             for item in os.getenv("RISK_ALLOWED_MARKET_MODES", "end_of_day,simulated").split(",")

@@ -77,6 +77,14 @@ test("resized paper decisions show requested and approved quantities", () => {
   assert.match(client, /approved_quantity/);
 });
 
+test("risk outcomes disclose their scope and rejection reasons", () => {
+  assert.match(client, /Risk decisions · all time/);
+  assert.match(client, /skipped proposals appear as run warnings/);
+  assert.match(client, /Blocked by policy:/);
+  assert.match(client, /deterministic_order_sizing/);
+  assert.match(css, /\.decision-reason/);
+});
+
 test("agent refresh failures stay local and live telemetry is repainted", () => {
   assert.match(client, /Promise\.allSettled\(roster\.map\(\(item\) => getTrader/);
   assert.match(client, /Account valuation temporarily unavailable/);

@@ -19,9 +19,11 @@ from backend.market.models import DataMode, MarketObservation, ObservationSource
 NOW = datetime(2026, 8, 13, 12, tzinfo=timezone.utc)
 
 
-def observation(*, stale=False, mode=DataMode.SIMULATED, price="100") -> MarketObservation:
+def observation(
+    *, stale=False, mode=DataMode.SIMULATED, price="100", symbol="AAPL"
+) -> MarketObservation:
     return MarketObservation(
-        symbol="AAPL",
+        symbol=symbol,
         price=Decimal(price),
         currency="USD",
         market_timestamp=NOW,
@@ -218,6 +220,34 @@ def test_concentration_limit_deterministically_sizes_buy() -> None:
 
     assert decision.outcome == RiskOutcome.APPROVED
     assert decision.approved_quantity == 30
+
+
+def test_default_sector_map_does_not_combine_distinct_builtin_assets(monkeypatch) -> None:
+    monkeypatch.delenv("RISK_SECTOR_MAP", raising=False)
+    sector_map = RiskPolicy.from_env().sector_by_symbol
+    trade = proposal(
+        symbol="TLT",
+        quantity=2,
+        market_observation=observation(symbol="TLT", price="82"),
+    )
+    portfolio = snapshot(
+        cash=Decimal("5066"),
+        holdings={"BRK.B": 4, "INSW": 25, "TLT": 5},
+        prices={"BRK.B": Decimal("500"), "INSW": Decimal("100"), "TLT": Decimal("82")},
+        sectors={symbol: sector_map[symbol] for symbol in ("BRK.B", "INSW", "TLT")},
+    )
+    decision = RiskEngine(
+        generous_policy(
+            max_position_percentage=Decimal("0.30"),
+            max_symbol_concentration=Decimal("0.30"),
+            max_sector_concentration=Decimal("0.50"),
+            sector_by_symbol=sector_map,
+        )
+    ).evaluate(trade, portfolio, NOW)
+
+    assert decision.outcome == RiskOutcome.APPROVED
+    assert decision.approved_quantity == 2
+    assert "maximum_sector_concentration" not in failed_rules(decision)
 
 
 def test_unsatisfiable_limit_rejects_with_truthful_reason() -> None:

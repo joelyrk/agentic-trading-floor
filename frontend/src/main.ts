@@ -103,7 +103,7 @@ async function loadOverview(): Promise<void> {
   document.getElementById("overview-metrics")!.innerHTML = [
     ["Portfolio value", money.format(total), percent(initial ? (total - initial) / initial : 0)],
     ["Maximum drawdown", percent(-Math.max(...traders.map((item) => drawdown(item.time_series)), 0)), "Peak-to-trough"],
-    ["Proposal controls", `${approved} approved`, `${rejected} rejected`],
+    ["Risk decisions · all time", `${approved} approved`, `${rejected} rejected · skipped proposals appear as run warnings`],
     ["Latest replay vs benchmark", latestAgent ? percent(Number(latestAgent.metrics.benchmark_relative_return)) : "Not run", latestAgent ? `${experiments[0].metadata.model} · offline` : "Run an experiment to compare"],
   ].map(([label, value, note]) => `<article class="metric"><span>${label}</span><strong>${value}</strong><small>${note}</small></article>`).join("");
   renderServices(health);
@@ -330,10 +330,16 @@ function renderDecisions(items: Array<{ trader: string; row: DecisionAudit }>): 
   host.innerHTML = sorted.length ? sorted.slice(0, 10).map(({ trader, row }) => {
     const outcome = row.risk_decision?.outcome ?? "pending";
     const approvedQuantity = row.risk_decision?.approved_quantity;
+    const failedRules = row.risk_decision?.rules.filter((rule) => !rule.passed) ?? [];
+    const specificFailures = failedRules.filter((rule) => rule.rule !== "deterministic_order_sizing");
+    const displayedFailures = specificFailures.length ? specificFailures : failedRules;
+    const rejectionDetail = outcome === "rejected" && displayedFailures.length
+      ? `<small class="decision-reason"><b>Blocked by policy:</b> ${escapeHtml(displayedFailures.map((rule) => rule.reason).join(" · "))}</small>`
+      : "";
     const quantity = approvedQuantity && approvedQuantity !== row.proposal.quantity
       ? `${row.proposal.quantity} requested → ${approvedQuantity} approved`
       : String(row.proposal.quantity);
-    return `<article class="timeline-item"><span class="status-mark" data-state="${outcome}"></span><div><strong>${escapeHtml(trader)} · ${row.proposal.side.toUpperCase()} ${escapeHtml(quantity)} ${escapeHtml(row.proposal.symbol)}</strong><p>${escapeHtml(row.proposal.rationale)}</p><small>${new Date(row.proposal.created_at).toLocaleString()} · ${row.proposal.evidence_claim_ids.length} cited claims</small></div><span class="outcome" data-state="${outcome}">${escapeHtml(outcome.replaceAll("_", " "))}</span></article>`;
+    return `<article class="timeline-item"><span class="status-mark" data-state="${outcome}"></span><div><strong>${escapeHtml(trader)} · ${row.proposal.side.toUpperCase()} ${escapeHtml(quantity)} ${escapeHtml(row.proposal.symbol)}</strong><p>${escapeHtml(row.proposal.rationale)}</p><small>${new Date(row.proposal.created_at).toLocaleString()} · ${row.proposal.evidence_claim_ids.length} cited claims</small>${rejectionDetail}</div><span class="outcome" data-state="${outcome}">${escapeHtml(outcome.replaceAll("_", " "))}</span></article>`;
   }).join("") : `<div class="empty-state">No proposals yet. Once an agent proposes a paper trade, its evidence and control outcome will appear here.</div>`;
 }
 
