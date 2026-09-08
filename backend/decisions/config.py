@@ -8,7 +8,6 @@ from pydantic import BaseModel, Field, field_validator
 
 from backend.market.models import DataMode, normalize_symbol
 
-
 # Deterministic classifications for the symbols used by the four built-in
 # strategies. Deployments may replace this map with RISK_SECTOR_MAP.
 DEFAULT_SECTOR_BY_SYMBOL = {
